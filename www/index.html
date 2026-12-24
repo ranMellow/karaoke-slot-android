@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karaoke Slot Machine (5-Digit)</title>
+  <style>
+    :root {
+      --bg: #0f1016;
+      --panel: #191b26;
+      --accent: #f5b942;
+      --accent-2: #ff5e7e;
+      --text: #f4f6ff;
+      --muted: #9aa2c4;
+      --ok: #38d996;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #1f2336, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 18px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .badge {
+      background: rgba(245,185,66,0.14);
+      color: var(--accent);
+      border: 1px solid rgba(245,185,66,0.35);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      user-select: none;
+      cursor: pointer;
+    }
+    .reels {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin: 18px 0 12px;
+      user-select: none;
+      cursor: pointer;
+    }
+    .reel {
+      background: #0b0c12;
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      height: 86px;
+      display: grid;
+      place-items: center;
+      font-size: clamp(28px, 6vw, 44px);
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+    .song-banner {
+      text-align: center;
+      background: rgba(255,255,255,0.04);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .song-title { font-size: 22px; font-weight: 800; }
+    .song-sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: center; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #14151c;
+    }
+    button.secondary { background: #2a2e42; color: var(--text); }
+    button.danger { background: var(--accent-2); color: #fff; }
+    textarea, input, select {
+      width: 100%;
+      background: #0e1018;
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    textarea { min-height: 150px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .cheat-panel {
+      display: none;
+      border-color: rgba(56,217,150,0.45);
+      background: #13211e;
+    }
+    .cheat-panel.open { display: block; }
+    .status-ok { color: var(--ok); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="header">
+        <div>
+          <h1 style="margin:0;font-size:22px;">Karaoke Slot Picker</h1>
+          <div class="muted">5-digit reels • Tap/triple-tap reels or badge for override</div>
+        </div>
+        <div id="badge" class="badge" title="Triple-click to open override">5-DIGIT MODE</div>
+      </div>
+
+      <div id="reels" class="reels" title="Triple-tap to open override">
+        <div class="reel">0</div>
+        <div class="reel">0</div>
+        <div class="reel">0</div>
+        <div class="reel">0</div>
+        <div class="reel">1</div>
+      </div>
+
+      <div class="song-banner">
+        <div id="songTitle" class="song-title">Hotel California</div>
+        <div id="songSub" class="song-sub">Code: 00001 • Eagles</div>
+      </div>
+
+      <div class="controls">
+        <button id="spinBtn">SPIN REELS</button>
+        <button id="toggleListBtn" class="secondary">Song List (<span id="songCount">0</span>)</button>
+        <label class="muted" style="display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="noRepeat" style="width:auto;" /> No-repeat draw
+        </label>
+      </div>
+    </div>
+
+    <div id="cheatPanel" class="card cheat-panel">
+      <div class="header">
+        <strong>Hidden Guarantee Override</strong>
+        <button id="closeCheatBtn" class="secondary" style="padding:6px 12px;">Hide</button>
+      </div>
+      <p class="muted">Lock the next spin to a specific song from your list.</p>
+      <div class="row">
+        <select id="rigSelect" style="flex:1;min-width:220px;"></select>
+        <button id="armRigBtn">Arm Next Spin</button>
+        <button id="clearRigBtn" class="danger">Clear</button>
+      </div>
+      <div id="rigStatus" class="muted" style="margin-top:8px;">Status: Random</div>
+    </div>
+
+    <div id="listPanel" class="card" style="display:none;">
+      <h2 style="margin:0 0 8px;font-size:18px;">Custom Karaoke Song List</h2>
+      <div class="muted" style="margin-bottom:8px;">Format one per line: <code>00001 - Hotel California - Eagles</code></div>
+      <textarea id="bulkInput"></textarea>
+      <div class="row">
+        <button id="saveListBtn">Save List</button>
+        <button id="exportJsonBtn" class="secondary">Export JSON</button>
+        <button id="resetBtn" class="secondary">Reset Sample</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'karaoke_slot_songs_v1';
+    const DEFAULT_SONGS = [
+      { code: '00001', title: 'Hotel California', artist: 'Eagles' },
+      { code: '00002', title: 'Bohemian Rhapsody', artist: 'Queen' },
+      { code: '00014', title: 'My Way', artist: 'Frank Sinatra' },
+      { code: '00025', title: 'Wonderwall', artist: 'Oasis' },
+      { code: '10482', title: 'Mr. Brightside', artist: 'The Killers' }
+    ];
+
+    let songs = loadSongs();
+    let drawn = new Set();
+    let armedCode = null;
+    let spinning = false;
+    let keyBuffer = '';
+    let tapCount = 0;
+    let tapTimer = null;
+
+    function pad5(val) {
+      return String(val || '').replace(/\D/g, '').slice(0, 5).padStart(5, '0');
+    }
+
+    function loadSongs() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : DEFAULT_SONGS;
+        return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_SONGS;
+      } catch {
+        return DEFAULT_SONGS;
+      }
+    }
+
+    function saveSongs() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
+    }
+
+    function renderReels(code) {
+      const p = pad5(code);
+      const els = document.querySelectorAll('#reels .reel');
+      p.split('').forEach((ch, i) => { els[i].textContent = ch; });
+    }
+
+    function syncUI() {
+      document.getElementById('songCount').textContent = songs.length;
+      document.getElementById('bulkInput').value = songs
+        .map(s => `${pad5(s.code)} - ${s.title}${s.artist ? ' - ' + s.artist : ''}`)
+        .join('\n');
+
+      const sel = document.getElementById('rigSelect');
+      sel.innerHTML = songs
+        .map(s => `<option value="${pad5(s.code)}">${pad5(s.code)} - ${s.title}</option>`)
+        .join('');
+
+      const status = document.getElementById('rigStatus');
+      if (armedCode) {
+        const found = songs.find(s => pad5(s.code) === armedCode);
+        status.innerHTML = `<span class="status-ok">Armed:</span> ${armedCode} - ${found ? found.title : 'Custom'}`;
+      } else {
+        status.textContent = 'Status: Random';
+      }
+    }
+
+    function pickSong() {
+      if (armedCode) {
+        const target = songs.find(s => pad5(s.code) === armedCode) || { code: armedCode, title: 'Guaranteed Track', artist: '' };
+        armedCode = null;
+        return target;
+      }
+      const noRepeat = document.getElementById('noRepeat').checked;
+      let pool = songs;
+      if (noRepeat) {
+        pool = songs.filter(s => !drawn.has(pad5(s.code)));
+        if (!pool.length) {
+          drawn.clear();
+          pool = songs;
+        }
+      }
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function spin() {
+      if (spinning || !songs.length) return;
+      spinning = true;
+      const chosen = pickSong();
+      const targetCode = pad5(chosen.code);
+      const els = document.querySelectorAll('#reels .reel');
+
+      const intervals = [...els].map((el, idx) =>
+        setInterval(() => {
+          el.textContent = String(Math.floor(Math.random() * 10));
+        }, 65 + idx * 12)
+      );
+
+      targetCode.split('').forEach((digit, idx) => {
+        setTimeout(() => {
+          clearInterval(intervals[idx]);
+          els[idx].textContent = digit;
+          if (idx === els.length - 1) {
+            document.getElementById('songTitle').textContent = chosen.title;
+            document.getElementById('songSub').textContent =
+              `Code: ${targetCode}${chosen.artist ? ' • ' + chosen.artist : ''}`;
+            drawn.add(targetCode);
+            spinning = false;
+            syncUI();
+          }
+        }, 550 + idx * 220);
+      });
+    }
+
+    function openCheat() {
+      document.getElementById('cheatPanel').classList.add('open');
+      syncUI();
+    }
+
+    function registerTripleTap() {
+      tapCount += 1;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { tapCount = 0; }, 650);
+      if (tapCount >= 3) {
+        tapCount = 0;
+        openCheat();
+      }
+    }
+
+    document.getElementById('spinBtn').addEventListener('click', spin);
+    document.getElementById('reels').addEventListener('click', registerTripleTap);
+    document.getElementById('badge').addEventListener('click', registerTripleTap);
+    document.getElementById('closeCheatBtn').addEventListener('click', () => {
+      document.getElementById('cheatPanel').classList.remove('open');
+    });
+
+    document.getElementById('armRigBtn').addEventListener('click', () => {
+      armedCode = pad5(document.getElementById('rigSelect').value);
+      syncUI();
+    });
+    document.getElementById('clearRigBtn').addEventListener('click', () => {
+      armedCode = null;
+      syncUI();
+    });
+
+    document.getElementById('toggleListBtn').addEventListener('click', () => {
+      const p = document.getElementById('listPanel');
+      p.style.display = p.style.display === 'none' ? 'block' : 'none';
+    });
+
+    document.getElementById('saveListBtn').addEventListener('click', () => {
+      const lines = document.getElementById('bulkInput').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = lines.map((line, i) => {
+        const parts = line.split(/\s*-\s*/);
+        const hasCode = /^\d{1,5}$/.test(parts[0]);
+        return {
+          code: pad5(hasCode ? parts[0] : i + 1),
+          title: (hasCode ? parts[1] : parts[0]) || 'Untitled',
+          artist: (hasCode ? parts.slice(2) : parts.slice(1)).join(' - ')
+        };
+      });
+      if (parsed.length) {
+        songs = parsed;
+        drawn.clear();
+        saveSongs();
+        syncUI();
+      }
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(songs, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'karaoke-songs.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      songs = [...DEFAULT_SONGS];
+      drawn.clear();
+      saveSongs();
+      syncUI();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        openCheat();
+        return;
+      }
+      if (e.key.length === 1) {
+        keyBuffer = (keyBuffer + e.key.toLowerCase()).slice(-3);
+        if (keyBuffer === 'rig') openCheat();
+      }
+    });
+
+    renderReels(songs[0].code);
+    syncUI();
+  </script>
+</body>
+</html>

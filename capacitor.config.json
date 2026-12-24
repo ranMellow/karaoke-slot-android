@@ -1,0 +1,8 @@
+{
+  "appId": "com.example.karaokeslot",
+  "appName": "Karaoke Slot",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
